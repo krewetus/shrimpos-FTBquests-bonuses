@@ -1,22 +1,28 @@
 package com.shrimpo.shrimpoftbquests.client;
 
+import com.mojang.datafixers.util.Pair;
 import dev.ftb.mods.ftblibrary.ui.BlankPanel;
 import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Unique;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ADTMHelper {
     public static final int DEFAULT_HRULE_COLOR = 0xFF6A6A98;
@@ -32,26 +38,28 @@ public class ADTMHelper {
         private final float scale;
         private final int textColor;
         private final int innerW;
-        private final boolean center;
+        private final String align;
         private final int centeringWidth;
         private final int prefixWidth;
         private final List<CodeBox> boxes;
         private final boolean addLine;
         private final int lineColor;
         private final Component text;
+        private final List<ItemIconBox> itemIcons;
 
-        public HeaderPanel(Panel parent, int line, int level, float scale, int textColor, int innerW, boolean center, int centeringWidth, int prefixWidth, List<CodeBox> boxes, boolean addLine, int lineColor, boolean canEdit, int widgetH, int panelW, Component text) {
+        public HeaderPanel(Panel parent, int line, int level, float scale, int textColor, int innerW, String align, int centeringWidth, int prefixWidth, List<CodeBox> boxes, boolean addLine, int lineColor, int widgetH, int panelW, Component text, List<ItemIconBox> itemIcons) {
             super(parent, "H" + level);
             this.scale = scale;
             this.textColor = textColor;
             this.innerW = innerW;
-            this.center = center;
+            this.align = align;
             this.centeringWidth = centeringWidth;
             this.prefixWidth = prefixWidth;
             this.boxes = boxes;
             this.addLine = addLine;
             this.lineColor = lineColor;
             this.text = text;
+            this.itemIcons = itemIcons;
             setSize(panelW, widgetH);
         }
 
@@ -62,7 +70,14 @@ public class ADTMHelper {
             g.pose().scale(scale, scale, scale);
             Font font = Minecraft.getInstance().font;
             int sw = (int)(innerW / scale);
-            int textX = center ? Math.max(0, (sw - centeringWidth) / 2) - prefixWidth : 0;
+            int textWidth = font.width(text);
+            int textX = 0;
+            switch(align) {
+
+                case "C": textX = Math.max(0, (sw - centeringWidth) / 2) - prefixWidth; break;
+                case "R": textX = sw - textWidth;
+                default:  textX = 0;
+            }
 
             for (CodeBox box : boxes) {
                 int x0 = textX + box.relativeX() - 2;
@@ -77,6 +92,24 @@ public class ADTMHelper {
             }
 
             g.drawString(font, text, textX, 0, textColor, false);
+
+            for (ItemIconBox icon : itemIcons) {
+                float itemScale = icon.flat() ? 0.65F : 0.55F;
+                int renderedSize = Math.round(16 * itemScale);
+
+                float iconX = textX + icon.relativeX() + (float) (icon.width() - renderedSize) / 2;
+                float iconY = (float) 9/2 - (float) renderedSize / 2;
+
+                iconY += icon.flat() ? -1 : 0;
+                iconX += icon.flat() ? 0 : 1;
+
+                g.pose().pushPose();
+                g.pose().translate(iconX, iconY, 0);
+                g.pose().scale(itemScale, itemScale, 1.0F);
+                g.renderItem(icon.stack(), 0, 0);
+                g.pose().popPose();
+            }
+
             if (addLine) {
                 g.fill(0, 11, sw, 12, lineColor);
             }
@@ -158,6 +191,11 @@ public class ADTMHelper {
             }
             return Optional.empty();
         }, Style.EMPTY);
+
+        if (!foundFirstCounting[0]) {
+            return 0;
+        }
+
         return font.width(prefix);
     }
 
@@ -246,5 +284,67 @@ public class ADTMHelper {
             return Optional.empty();
         }, Style.EMPTY);
         return result;
+    }
+
+    public record ItemIconBox(int relativeX, ItemStack stack, int width, boolean flat) {}
+
+    private static final Pattern ITEM_PATTERN = Pattern.compile(":([a-z0-9_]+):([a-z0-9_]+):");
+
+    public static Pair<Component, List<ItemIconBox>> processItemIcons(Component component) {
+        List<ItemIconBox> icons = new ArrayList<>();
+        MutableComponent result = Component.empty();
+
+        component.visit((style, s) -> {
+            Matcher matcher = ITEM_PATTERN.matcher(s);
+            int lastIdx = 0;
+
+            while (matcher.find()) {
+                String mod = matcher.group(1);
+                String item = matcher.group(2);
+                ResourceLocation rl = ResourceLocation.tryParse(mod + ":" + item);
+
+                if (rl != null && BuiltInRegistries.ITEM.containsKey(rl)) {
+                    ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(rl));
+                    boolean flat = isFlatItem(stack);
+
+                    if (matcher.start() > lastIdx) {
+                        result.append(Component.literal(s.substring(lastIdx, matcher.start())).setStyle(style));
+                    }
+                    icons.add(new ItemIconBox(0, stack, 10, flat));
+                    result.append(Component.literal("   ").setStyle(style.withInsertion("shrimpo_item")));
+                    lastIdx = matcher.end();
+                }
+            }
+            if (lastIdx < s.length()) {
+                result.append(Component.literal(s.substring(lastIdx)).setStyle(style));
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+
+        return Pair.of(result, icons);
+    }
+
+    public static List<ItemIconBox> precomputeItemIcons(Font font, Component text, List<ItemIconBox> candidateIcons) {
+        List<ItemIconBox> list = new ArrayList<>();
+        int[] curX = { 0 };
+
+        text.visit((style, s) -> {
+            if (s.isEmpty()) return Optional.empty();
+            int pw = font.width(Component.literal(s).setStyle(style));
+
+            if ("shrimpo_item".equals(style.getInsertion()) && !candidateIcons.isEmpty()) {
+                ItemIconBox candidate = candidateIcons.remove(0);
+                list.add(new ItemIconBox(curX[0], candidate.stack(), 10, candidate.flat()));
+            }
+            curX[0] += pw;
+            return Optional.empty();
+        }, Style.EMPTY);
+
+        return list;
+    }
+    private static boolean isFlatItem(ItemStack stack) {
+        return !Minecraft.getInstance().getItemRenderer()
+                .getModel(stack, null, null, 0)
+                .isGui3d();
     }
 }

@@ -12,37 +12,46 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public class CodeTextField extends TextField {
-    private final boolean center;
+public class CustomTextField extends TextField {
+    private final String align;
     private final int centeringWidth;
     private final int prefixWidth;
+    private final int textWidth;
     private final List<ADTMHelper.CodeBox> boxes;
+    private final List<ADTMHelper.ItemIconBox> itemIcons;
     private final Font font;
 
-    public CodeTextField(
+    public CustomTextField(
             Panel parent,
             Component text,
-            boolean center,
+            String align,
             int centeringWidth,
             int prefixWidth,
             List<ADTMHelper.CodeBox> boxes,
+            List<ADTMHelper.ItemIconBox> itemIcons,
             Font font,
             int usableWidth,
             int posX,
             int posY
     ) {
         super(parent);
-        this.center = center;
+        this.align = align;
         this.centeringWidth = centeringWidth;
         this.prefixWidth = prefixWidth;
+        this.textWidth = font.width(text);
         this.boxes = boxes;
+        this.itemIcons = itemIcons;
         this.font = font;
         setMaxWidth(usableWidth).setSpacing(9).setText(text);
         setPosAndSize(posX, posY, usableWidth, this.height);
     }
 
     private int getShiftedX(int x, int w) {
-        return center ? x + Math.max(0, (w - centeringWidth) / 2) - prefixWidth : x;
+        return switch (align) {
+            case "C" -> x + Math.max(0, (w - centeringWidth) / 2) - prefixWidth;
+            case "R" -> x + w - textWidth;
+            default -> x; // "L" and any fallbacks
+        };
     }
 
     @Override
@@ -50,7 +59,6 @@ public class CodeTextField extends TextField {
         int textX = getShiftedX(x, w);
         Objects.requireNonNull(font);
         int textY = y + (h - 9) / 2;
-
         for (ADTMHelper.CodeBox box : boxes) {
             int x0 = textX + box.relativeX() - 2;
             int x1 = textX + box.relativeX() + box.width() + 2;
@@ -62,8 +70,23 @@ public class CodeTextField extends TextField {
             g.fill(x0, y0, x0 + 1, y1, ADTMHelper.COL_CODE_BORDER);
             g.fill(x1 - 1, y0, x1, y1, ADTMHelper.COL_CODE_BORDER);
         }
-
         super.draw(g, t, textX, y, w, h);
+        for (ADTMHelper.ItemIconBox icon : itemIcons) {
+            float scale = icon.flat() ? 0.65F : 0.55F;
+            int renderedSize = Math.round(16 * scale);
+
+            float iconX = 1 + textX + icon.relativeX() + (float) (icon.width() - renderedSize) / 2;
+            float iconY = (textY + (float) font.lineHeight / 2) - (float) renderedSize / 2;
+
+            iconY += icon.flat() ? -1.5F : 0;
+            iconX += icon.flat() ? -0.5F : 0;
+
+            g.pose().pushPose();
+            g.pose().translate(iconX, iconY, 0);
+            g.pose().scale(scale, scale, 1.0F);
+            g.renderItem(icon.stack(), 0, 0);
+            g.pose().popPose();
+        }
     }
 
     @Override

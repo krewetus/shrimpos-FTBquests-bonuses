@@ -3,7 +3,7 @@ package com.shrimpo.shrimpoftbquests.mixin;
 import com.mojang.datafixers.util.Pair;
 import com.shrimpo.shrimpoftbquests.Config;
 import com.shrimpo.shrimpoftbquests.client.ADTMHelper;
-import com.shrimpo.shrimpoftbquests.client.CodeTextField;
+import com.shrimpo.shrimpoftbquests.client.CustomTextField;
 import com.shrimpo.shrimpoftbquests.client.HRuleWidget;
 import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
@@ -58,9 +58,15 @@ public abstract class AddDescriptionTextMixin {
                 continue;
             }
 
-            boolean center = Config.CENTER_ALL_DESC.get();
-            int headerLevel = 0;
             String plain = component.getString();
+
+            if (plain.isBlank()) {
+                panelText.add(new VerticalSpaceWidget(panelText, font.lineHeight));
+                continue;
+            }
+
+            String align = Config.ALIGNMENT.toString();
+            int headerLevel = 0;
 
             if (ADTMHelper.isHorizontalRule(component)) {
                 panelText.add(new HRuleWidget(panelText, ADTMHelper.extractHRuleColor(component)));
@@ -68,8 +74,16 @@ public abstract class AddDescriptionTextMixin {
             }
 
             if (plain.startsWith("= ")) {
-                center = true;
+                align = "L";
                 component = stripPrefix(component, "= ");
+                plain = component.getString();
+            } else if (plain.startsWith("-= ")) {
+                align = "C";
+                component = stripPrefix(component, "-= ");
+                plain = component.getString();
+            } else if (plain.startsWith("== ")) {
+                align = "R";
+                component = stripPrefix(component, "== ");
                 plain = component.getString();
             }
 
@@ -87,29 +101,39 @@ public abstract class AddDescriptionTextMixin {
             component = ADTMHelper.processInlineCode(component);
 
             if (headerLevel > 0) {
-                addHeader(canEdit, i, component, center, font, headerLevel);
+                addHeader(canEdit, i, component, align, font, headerLevel);
                 continue;
             }
 
-            addNormal(component, center, font);
+            addNormal(component, align, font);
         }
     }
 
     @Unique
-    private void addNormal(Component text, boolean center, Font font) {
+    private void addNormal(Component text, String align, Font font) {
         int usableWidth = this.panelText.width - 6;
-        for (FormattedText fl : font.getSplitter().splitLines(text, usableWidth, Style.EMPTY)) {
+
+        Pair<Component, List<ADTMHelper.ItemIconBox>> iconPair = ADTMHelper.processItemIcons(text);
+        Component processedText = iconPair.getFirst();
+        List<ADTMHelper.ItemIconBox> candidateIcons = iconPair.getSecond();
+
+        for (FormattedText fl : font.getSplitter().splitLines(processedText, usableWidth, Style.EMPTY)) {
             Component lc = ADTMHelper.formattedTextToComponent(fl);
             List<ADTMHelper.CodeBox> boxes = ADTMHelper.precomputeCodeBoxes(font, lc);
+
+            List<ADTMHelper.ItemIconBox> lineIcons = ADTMHelper.precomputeItemIcons(font, lc, candidateIcons);
+
             int centeringWidth = ADTMHelper.getCenteringWidth(font, lc);
             int prefixWidth = ADTMHelper.getWidthNoPrefix(font, lc);
-            this.panelText.add(new CodeTextField(
+
+            this.panelText.add(new CustomTextField(
                     this.panelText,
                     lc,
-                    center,
+                    align,
                     centeringWidth,
                     prefixWidth,
                     boxes,
+                    lineIcons, // new icons
                     font,
                     usableWidth,
                     3,
@@ -119,12 +143,15 @@ public abstract class AddDescriptionTextMixin {
     }
 
     @Unique
-    public void addHeader(boolean canEdit, int line, Component text, boolean center, Font font, int level) {
+    public void addHeader(boolean canEdit, int line, Component text, String align, Font font, int level) {
         float scale = (level == 1) ? 1.5F : ((level == 2) ? 1.25F : 1.1F);
         int textColor = -1;
         int innerW = this.panelText.width - 6;
         List<ADTMHelper.CodeBox> boxes = ADTMHelper.precomputeCodeBoxes(font, text);
-        int centeringWidth = ADTMHelper.getCenteringWidth(font, text);
+        Pair<Component, List<ADTMHelper.ItemIconBox>> iconPair = ADTMHelper.processItemIcons(text);
+        Component processedText = iconPair.getFirst();
+        List<ADTMHelper.ItemIconBox> candidateIcons = iconPair.getSecond();
+        List<ADTMHelper.ItemIconBox> itemIcons = ADTMHelper.precomputeItemIcons(font, processedText, candidateIcons);        int centeringWidth = ADTMHelper.getCenteringWidth(font, text);
         int prefixWidth = ADTMHelper.getWidthNoPrefix(font, text);
         boolean addLine = (level == 5);
         int lineColor = 0x44000000 | textColor & 0xFFFFFF;
@@ -139,16 +166,16 @@ public abstract class AddDescriptionTextMixin {
                 scale,
                 textColor,
                 innerW,
-                center,
+                align,
                 centeringWidth,
                 prefixWidth,
                 boxes,
                 addLine,
                 lineColor,
-                canEdit,
                 widgetH,
                 panelW,
-                text
+                processedText,
+                itemIcons
         ));
     }
 }

@@ -7,11 +7,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public class Config {
     public static final ModConfigSpec CLIENT_SPEC;
 
-    public static final ModConfigSpec.BooleanValue CENTER_ALL_DESC;
+    public static final ModConfigSpec.ConfigValue ALIGNMENT;
 
     static {
         ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
-        CENTER_ALL_DESC = BUILDER.comment(new String[] { "Automatically center all quest description text.", "Default: false" }).define("center_all_desc", false);
+        ALIGNMENT = BUILDER.comment(new String[] { "Which alignment should all the text use?", "L - left align, C - center, R - right align", "Default: L"}).define("alignment", "L");
         CLIENT_SPEC = BUILDER.build();
     }
 

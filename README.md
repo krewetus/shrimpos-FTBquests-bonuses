@@ -13,26 +13,30 @@ Please read [this wiki](https://www.markdownguide.org/cheat-sheet/) to learn how
 
 This mod adds so far:
 - Headers `#, ##, ###`
-- Centering `=`
+- Alignments: Left `=`, Center `-=`, Right `==`
 - Horizontal Rule `---`
 - Code blocks `` `text` ``
+- Item icons `:<mod>:<item/block>:`
 - Config that lets users make all text centered
 
 FTB Quests color tags `&a, &2` etc. work with Horizontal Rule and all text.
+Example of how to show up an item icon: `:minecraft:diamond:` - shows a diamond.
+Works with modded items/blocks!
 
 -------------------------------------------------------
 
 ### Reviews:
 &gt; so cool, 10/10 ~someone\
-&gt; very needed. 9.5/10 ~someone else
+&gt; very needed. 9.5/10 ~someone else\
+&gt; works. 9/10 ~another person
 
 -------------------------------------------------------
 ### FAQ:
 Q: Will you port to `any other version`?\
-A: Only if I need to.
+A: Maybe.
 
 Q: Will you port to `any other mod loader`?\
-A: Only if I need to.
+A: Maybe.
 
 Q: Can I use it in my modpack?\
 A: Feel free to do so!
