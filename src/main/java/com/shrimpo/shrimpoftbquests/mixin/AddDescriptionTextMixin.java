@@ -65,7 +65,7 @@ public abstract class AddDescriptionTextMixin {
                 continue;
             }
 
-            String align = Config.ALIGNMENT.toString();
+            String align = Config.getAlignment();
             int headerLevel = 0;
 
             if (ADTMHelper.isHorizontalRule(component)) {
@@ -144,15 +144,18 @@ public abstract class AddDescriptionTextMixin {
 
     @Unique
     public void addHeader(boolean canEdit, int line, Component text, String align, Font font, int level) {
-        float scale = (level == 1) ? 1.5F : ((level == 2) ? 1.25F : 1.1F);
-        int textColor = -1;
-        int innerW = this.panelText.width - 6;
-        List<ADTMHelper.CodeBox> boxes = ADTMHelper.precomputeCodeBoxes(font, text);
         Pair<Component, List<ADTMHelper.ItemIconBox>> iconPair = ADTMHelper.processItemIcons(text);
         Component processedText = iconPair.getFirst();
         List<ADTMHelper.ItemIconBox> candidateIcons = iconPair.getSecond();
-        List<ADTMHelper.ItemIconBox> itemIcons = ADTMHelper.precomputeItemIcons(font, processedText, candidateIcons);        int centeringWidth = ADTMHelper.getCenteringWidth(font, text);
+
+        List<ADTMHelper.CodeBox> boxes = ADTMHelper.precomputeCodeBoxes(font, text);
+        List<ADTMHelper.ItemIconBox> itemIcons = ADTMHelper.precomputeItemIcons(font, processedText, candidateIcons);
+        int centeringWidth = ADTMHelper.getCenteringWidth(font, text);
         int prefixWidth = ADTMHelper.getWidthNoPrefix(font, text);
+
+        float scale = (level == 1) ? 1.5F : ((level == 2) ? 1.25F : 1.1F);
+        int textColor = -1;
+        int innerW = this.panelText.width - 6;
         boolean addLine = (level == 5);
         int lineColor = 0x44000000 | textColor & 0xFFFFFF;
         int widgetH = (int)(9.0F * scale) + ((level == 1) ? 6 : 3);

@@ -74,8 +74,8 @@ public class ADTMHelper {
             int textX = 0;
             switch(align) {
 
-                case "C": textX = Math.max(0, (sw - centeringWidth) / 2) - prefixWidth; break;
-                case "R": textX = sw - textWidth;
+                case "C": textX = Math.max(0, (sw - centeringWidth) / 2); break;
+                case "R": textX = sw - textWidth; break;
                 default:  textX = 0;
             }
 

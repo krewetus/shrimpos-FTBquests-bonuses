@@ -48,7 +48,7 @@ public class CustomTextField extends TextField {
 
     private int getShiftedX(int x, int w) {
         return switch (align) {
-            case "C" -> x + Math.max(0, (w - centeringWidth) / 2) - prefixWidth;
+            case "C" -> x + Math.max(0, (w - centeringWidth) / 2);
             case "R" -> x + w - textWidth;
             default -> x; // "L" and any fallbacks
         };
