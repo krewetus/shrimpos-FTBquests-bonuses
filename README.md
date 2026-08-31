@@ -3,8 +3,7 @@
 ---
 
 This small mod adds some of the missing Markdown formatting options and more!\
-Works with `FTB Quests 2101.1.27` as of `15th July 2026`.\
-No idea about previous versions.
+Works with `FTB Quests 2101.1.27` and up.
 
 ---
 
@@ -17,7 +16,7 @@ This mod adds so far:
 - Horizontal Rule `---`
 - Code blocks `` `text` ``
 - Item icons `:<mod>:<item/block>:`
-- Config that lets users make all text centered
+- Config to set the main alignment
 
 FTB Quests color tags `&a, &2` etc. work with Horizontal Rule and all text.
 Example of how to show up an item icon: `:minecraft:diamond:` - shows a diamond.
