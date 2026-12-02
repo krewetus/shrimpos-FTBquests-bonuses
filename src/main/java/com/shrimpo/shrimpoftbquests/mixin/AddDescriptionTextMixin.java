@@ -7,6 +7,7 @@ import com.shrimpo.shrimpoftbquests.client.CustomTextField;
 import com.shrimpo.shrimpoftbquests.client.HRuleWidget;
 import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
+import dev.ftb.mods.ftbquests.client.gui.ImageComponentWidget;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.util.TextUtils;
@@ -54,7 +55,8 @@ public abstract class AddDescriptionTextMixin {
 
             ImageComponent img = self.invokeFindImageComponent(component);
             if (img != null) {
-                panelText.add(self.invokeMakeImageComponentWidget(img, i));
+                panelText.add(new ImageComponentWidget((ViewQuestPanel) (Object) this, panelText, img, i)
+                        .layout(panelText.width));
                 continue;
             }
 
@@ -124,14 +126,12 @@ public abstract class AddDescriptionTextMixin {
             List<ADTMHelper.ItemIconBox> lineIcons = ADTMHelper.precomputeItemIcons(font, lc, candidateIcons);
 
             int centeringWidth = ADTMHelper.getCenteringWidth(font, lc);
-            int prefixWidth = ADTMHelper.getWidthNoPrefix(font, lc);
 
             this.panelText.add(new CustomTextField(
                     this.panelText,
                     lc,
                     align,
                     centeringWidth,
-                    prefixWidth,
                     boxes,
                     lineIcons, // new icons
                     font,
@@ -148,16 +148,13 @@ public abstract class AddDescriptionTextMixin {
         Component processedText = iconPair.getFirst();
         List<ADTMHelper.ItemIconBox> candidateIcons = iconPair.getSecond();
 
-        List<ADTMHelper.CodeBox> boxes = ADTMHelper.precomputeCodeBoxes(font, text);
+        List<ADTMHelper.CodeBox> boxes = ADTMHelper.precomputeCodeBoxes(font, processedText);
         List<ADTMHelper.ItemIconBox> itemIcons = ADTMHelper.precomputeItemIcons(font, processedText, candidateIcons);
-        int centeringWidth = ADTMHelper.getCenteringWidth(font, text);
-        int prefixWidth = ADTMHelper.getWidthNoPrefix(font, text);
+        int centeringWidth = ADTMHelper.getCenteringWidth(font, processedText);
 
         float scale = (level == 1) ? 1.5F : ((level == 2) ? 1.25F : 1.1F);
         int textColor = -1;
         int innerW = this.panelText.width - 6;
-        boolean addLine = (level == 5);
-        int lineColor = 0x44000000 | textColor & 0xFFFFFF;
         int widgetH = (int)(9.0F * scale) + ((level == 1) ? 6 : 3);
         int panelW = this.panelText.width;
         Objects.requireNonNull(font);
@@ -171,10 +168,7 @@ public abstract class AddDescriptionTextMixin {
                 innerW,
                 align,
                 centeringWidth,
-                prefixWidth,
                 boxes,
-                addLine,
-                lineColor,
                 widgetH,
                 panelW,
                 processedText,

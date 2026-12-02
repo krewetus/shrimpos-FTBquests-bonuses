@@ -24,15 +24,18 @@ public class Config {
                 .define(
                         "alignment",
                         "L",
-                        value -> value != null && ALIGNMENT_OPTIONS.contains(value.toString().toUpperCase())
+                        value -> value != null && ALIGNMENT_OPTIONS.contains(value.toString().trim().toUpperCase())
                 );
         CLIENT_SPEC = BUILDER.build();
     }
 
     public static String getAlignment() {
         String value = ALIGNMENT.get();
-        return switch (value.toUpperCase()) {
-            case "C", "R" -> value.toUpperCase();
+        if (value == null) {
+            return "L";
+        }
+        return switch (value.trim().toUpperCase()) {
+            case "C", "R" -> value.trim().toUpperCase();
             default -> "L";
         };
     }

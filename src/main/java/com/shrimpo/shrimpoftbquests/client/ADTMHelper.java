@@ -40,24 +40,18 @@ public class ADTMHelper {
         private final int innerW;
         private final String align;
         private final int centeringWidth;
-        private final int prefixWidth;
         private final List<CodeBox> boxes;
-        private final boolean addLine;
-        private final int lineColor;
         private final Component text;
         private final List<ItemIconBox> itemIcons;
 
-        public HeaderPanel(Panel parent, int line, int level, float scale, int textColor, int innerW, String align, int centeringWidth, int prefixWidth, List<CodeBox> boxes, boolean addLine, int lineColor, int widgetH, int panelW, Component text, List<ItemIconBox> itemIcons) {
+        public HeaderPanel(Panel parent, int line, int level, float scale, int textColor, int innerW, String align, int centeringWidth, List<CodeBox> boxes, int widgetH, int panelW, Component text, List<ItemIconBox> itemIcons) {
             super(parent, "H" + level);
             this.scale = scale;
             this.textColor = textColor;
             this.innerW = innerW;
             this.align = align;
             this.centeringWidth = centeringWidth;
-            this.prefixWidth = prefixWidth;
             this.boxes = boxes;
-            this.addLine = addLine;
-            this.lineColor = lineColor;
             this.text = text;
             this.itemIcons = itemIcons;
             setSize(panelW, widgetH);
@@ -110,9 +104,6 @@ public class ADTMHelper {
                 g.pose().popPose();
             }
 
-            if (addLine) {
-                g.fill(0, 11, sw, 12, lineColor);
-            }
             g.pose().popPose();
         }
     }
@@ -161,42 +152,6 @@ public class ADTMHelper {
 
     public static int getCenteringWidth(Font font, Component component) {
         return font.width(component);
-    }
-
-    public static int getWidthNoPrefix(Font font, Component component) {
-        MutableComponent prefix = Component.empty();
-        boolean[] foundFirstCounting = { false };
-
-        component.visit((style, s) -> {
-            if (foundFirstCounting[0]) {
-                return Optional.empty();
-            }
-
-            String cleanStr = s.replaceAll("#", "");
-            StringBuilder prefixStr = new StringBuilder();
-
-            int len = cleanStr.length();
-
-            for (int i = 0; i < len; i++) {
-                char c = cleanStr.charAt(i);
-                if (Character.isLetterOrDigit(c) || Character.isWhitespace(c)) {
-                    foundFirstCounting[0] = true;
-                    break;
-                }
-                prefixStr.append(c);
-            }
-
-            if (!prefixStr.isEmpty()) {
-                prefix.append(Component.literal(prefixStr.toString()).setStyle(style));
-            }
-            return Optional.empty();
-        }, Style.EMPTY);
-
-        if (!foundFirstCounting[0]) {
-            return 0;
-        }
-
-        return font.width(prefix);
     }
 
     public static boolean hasInlineCode(Component component) {
@@ -302,15 +257,16 @@ public class ADTMHelper {
                 String mod = matcher.group(1);
                 String item = matcher.group(2);
                 ResourceLocation rl = ResourceLocation.tryParse(mod + ":" + item);
+                Optional<ItemStack> stack = resolveIconStack(rl);
 
-                if (rl != null && BuiltInRegistries.ITEM.containsKey(rl)) {
-                    ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(rl));
-                    boolean flat = isFlatItem(stack);
+                if (stack.isPresent()) {
+                    ItemStack iconStack = stack.get();
+                    boolean flat = isFlatItem(iconStack);
 
                     if (matcher.start() > lastIdx) {
                         result.append(Component.literal(s.substring(lastIdx, matcher.start())).setStyle(style));
                     }
-                    icons.add(new ItemIconBox(0, stack, 10, flat));
+                    icons.add(new ItemIconBox(0, iconStack, 10, flat));
                     result.append(Component.literal("   ").setStyle(style.withInsertion("shrimpo_item")));
                     lastIdx = matcher.end();
                 }
@@ -342,6 +298,19 @@ public class ADTMHelper {
 
         return list;
     }
+    private static Optional<ItemStack> resolveIconStack(ResourceLocation rl) {
+        if (rl == null) {
+            return Optional.empty();
+        }
+        if (BuiltInRegistries.ITEM.containsKey(rl)) {
+            return Optional.of(new ItemStack(BuiltInRegistries.ITEM.get(rl)));
+        }
+        if (BuiltInRegistries.BLOCK.containsKey(rl)) {
+            return Optional.of(new ItemStack(BuiltInRegistries.BLOCK.get(rl)));
+        }
+        return Optional.empty();
+    }
+
     private static boolean isFlatItem(ItemStack stack) {
         return !Minecraft.getInstance().getItemRenderer()
                 .getModel(stack, null, null, 0)

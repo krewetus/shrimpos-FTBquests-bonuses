@@ -127,9 +127,9 @@ configurations {
 }
 
 dependencies {
-    implementation "curse.maven:ftb-quests-forge-289412:8253474"
-    implementation "curse.maven:architectury-api-419699:5786327"
-    implementation "curse.maven:ftb-library-forge-404465:8226923"
+    implementation "curse.maven:ftb-quests-forge-289412:9650792"
+    implementation "curse.maven:architectury-api-419699:8492726"
+    implementation "curse.maven:ftb-library-forge-404465:9650381"
     implementation "curse.maven:ftb-teams-forge-404468:7878281"
 }
 

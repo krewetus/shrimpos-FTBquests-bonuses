@@ -15,7 +15,6 @@ import java.util.Optional;
 public class CustomTextField extends TextField {
     private final String align;
     private final int centeringWidth;
-    private final int prefixWidth;
     private final int textWidth;
     private final List<ADTMHelper.CodeBox> boxes;
     private final List<ADTMHelper.ItemIconBox> itemIcons;
@@ -26,7 +25,6 @@ public class CustomTextField extends TextField {
             Component text,
             String align,
             int centeringWidth,
-            int prefixWidth,
             List<ADTMHelper.CodeBox> boxes,
             List<ADTMHelper.ItemIconBox> itemIcons,
             Font font,
@@ -37,7 +35,6 @@ public class CustomTextField extends TextField {
         super(parent);
         this.align = align;
         this.centeringWidth = centeringWidth;
-        this.prefixWidth = prefixWidth;
         this.textWidth = font.width(text);
         this.boxes = boxes;
         this.itemIcons = itemIcons;
