@@ -3,8 +3,6 @@
 ---
 
 This small mod adds some of the missing Markdown formatting options and more!\
-Works with `FTB Quests 2101.1.27` as of `15th July 2026`.\
-No idea about previous versions.
 
 ---
 
