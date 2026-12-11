@@ -30,14 +30,14 @@ FTB Quests Markdown formatting options (or some of them...)
 [[dependencies.${mod_id}]]
     modId="ftblibrary"
     type="required"
-    versionRange="[2101.1.10,)"
+    versionRange="[2101.1.41,)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="ftbquests"
     type="required"
-    versionRange="[2101.1.27,)"
+    versionRange="[2101.1.40,)"
     ordering="AFTER"
     side="BOTH"
 

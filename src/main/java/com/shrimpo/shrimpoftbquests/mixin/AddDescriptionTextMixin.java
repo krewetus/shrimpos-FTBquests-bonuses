@@ -6,11 +6,12 @@ import com.shrimpo.shrimpoftbquests.client.ADTMHelper;
 import com.shrimpo.shrimpoftbquests.client.CustomTextField;
 import com.shrimpo.shrimpoftbquests.client.HRuleWidget;
 import dev.ftb.mods.ftblibrary.ui.*;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
-import dev.ftb.mods.ftbquests.client.gui.ImageComponentWidget;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
+import dev.ftb.mods.ftbquests.client.gui.quests.embedded.BaseContentsWidget;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.util.TextUtils;
+import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
+import dev.ftb.mods.ftbquests.util.component.TextContentLine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -39,7 +40,7 @@ public abstract class AddDescriptionTextMixin {
 
 
     @Inject(method = "addDescriptionText", at = @At("HEAD"), cancellable = true)
-    private void addDescriptionText(boolean canEdit, Component subtitle, CallbackInfo callinfo) {
+    private void addDescriptionText(Component subtitle, CallbackInfo callinfo) {
         callinfo.cancel();
 
         Pair<Integer, Integer> pageSpan = pageIndices.get(getCurrentPage());
@@ -48,18 +49,30 @@ public abstract class AddDescriptionTextMixin {
         }
 
         Font font = Minecraft.getInstance().font;
-        ViewQuestPanelInvoker self = (ViewQuestPanelInvoker) this; // invoke the images back (they didnt work previously, oopsies)
+        ViewQuestPanel self = (ViewQuestPanel) (Object) this;
+        List<QuestDescriptionLine> description = quest.getDescription();
 
-        for (int i = pageSpan.getFirst(); i <= pageSpan.getSecond() && i < quest.getDescription().size(); i++) {
-            Component component = quest.getDescription().get(i);
+        for (int i = pageSpan.getFirst(); i <= pageSpan.getSecond() && i < description.size(); i++) {
+            final int line = i;
+            QuestDescriptionLine descLine = description.get(i);
 
-            ImageComponent img = self.invokeFindImageComponent(component);
-            if (img != null) {
-                panelText.add(new ImageComponentWidget((ViewQuestPanel) (Object) this, panelText, img, i)
-                        .layout(panelText.width));
+            if (!(descLine instanceof TextContentLine textLine)) {
+                Widget widget = descLine.createWidget(panelText, quest,
+                        (context, clickedW) -> self.editDescLine(clickedW, line, context), false);
+                if (widget != null) {
+                    if (widget instanceof BaseContentsWidget<?> e) {
+                        e.layout(panelText.width);
+                    }
+                    if (descLine.getIndent() > 0) {
+                        widget.setX(descLine.getIndent());
+                        widget.setWidth(panelText.getWidth() - descLine.getIndent());
+                    }
+                    panelText.add(widget);
+                }
                 continue;
             }
 
+            Component component = textLine.getComponent();
             String plain = component.getString();
 
             if (plain.isBlank()) {
@@ -103,7 +116,7 @@ public abstract class AddDescriptionTextMixin {
             component = ADTMHelper.processInlineCode(component);
 
             if (headerLevel > 0) {
-                addHeader(canEdit, i, component, align, font, headerLevel);
+                addHeader(i, component, align, font, headerLevel);
                 continue;
             }
 
@@ -143,7 +156,7 @@ public abstract class AddDescriptionTextMixin {
     }
 
     @Unique
-    public void addHeader(boolean canEdit, int line, Component text, String align, Font font, int level) {
+    public void addHeader(int line, Component text, String align, Font font, int level) {
         Pair<Component, List<ADTMHelper.ItemIconBox>> iconPair = ADTMHelper.processItemIcons(text);
         Component processedText = iconPair.getFirst();
         List<ADTMHelper.ItemIconBox> candidateIcons = iconPair.getSecond();
