@@ -5,8 +5,8 @@ import com.shrimpo.shrimpoftbquests.Config;
 import com.shrimpo.shrimpoftbquests.client.ADTMHelper;
 import com.shrimpo.shrimpoftbquests.client.CustomTextField;
 import com.shrimpo.shrimpoftbquests.client.HRuleWidget;
-import dev.ftb.mods.ftblibrary.ui.*;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
+import dev.ftb.mods.ftblibrary.client.gui.widget.*;
+import dev.ftb.mods.ftblibrary.client.util.ImageComponent;
 import dev.ftb.mods.ftbquests.client.gui.ImageComponentWidget;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
 import dev.ftb.mods.ftbquests.quest.Quest;
@@ -55,8 +55,14 @@ public abstract class AddDescriptionTextMixin {
 
             ImageComponent img = self.invokeFindImageComponent(component);
             if (img != null) {
-                panelText.add(new ImageComponentWidget((ViewQuestPanel) (Object) this, panelText, img, i)
-                        .layout(panelText.width));
+                ImageComponentWidget widget = new ImageComponentWidget((ViewQuestPanel) (Object) this, panelText, img, i);
+                int x = switch (img.getAlign()) {
+                    case CENTER -> (panelText.width - widget.width) / 2;
+                    case RIGHT  -> panelText.width - widget.width;
+                    default     -> 0;
+                };
+                widget.setX(x);
+                panelText.add(widget);
                 continue;
             }
 

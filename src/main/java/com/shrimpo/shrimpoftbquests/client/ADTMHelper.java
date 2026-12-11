@@ -1,19 +1,21 @@
 package com.shrimpo.shrimpoftbquests.client;
 
 import com.mojang.datafixers.util.Pair;
-import dev.ftb.mods.ftblibrary.ui.BlankPanel;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.BlankPanel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -59,19 +61,17 @@ public class ADTMHelper {
 
         @Override
         public void drawBackground(GuiGraphics g, Theme t, int x, int y, int w, int h) {
-            g.pose().pushPose();
-            g.pose().translate(x + 3, y + 1, 0);
-            g.pose().scale(scale, scale, scale);
+            g.pose().pushMatrix();
+            g.pose().translate(x + 3, y + 1);
+            g.pose().scale(scale, scale);
             Font font = Minecraft.getInstance().font;
             int sw = (int)(innerW / scale);
             int textWidth = font.width(text);
-            int textX = 0;
-            switch(align) {
-
-                case "C": textX = Math.max(0, (sw - centeringWidth) / 2); break;
-                case "R": textX = sw - textWidth; break;
-                default:  textX = 0;
-            }
+            int textX = switch (align) {
+                case "C" -> Math.max(0, (sw - centeringWidth) / 2);
+                case "R" -> Math.max(0, sw - textWidth);
+                default  -> 0;
+            };
 
             for (CodeBox box : boxes) {
                 int x0 = textX + box.relativeX() - 2;
@@ -97,14 +97,14 @@ public class ADTMHelper {
                 iconY += icon.flat() ? -1 : 0;
                 iconX += icon.flat() ? 0 : 1;
 
-                g.pose().pushPose();
-                g.pose().translate(iconX, iconY, 0);
-                g.pose().scale(itemScale, itemScale, 1.0F);
+                g.pose().pushMatrix();
+                g.pose().translate(iconX, iconY);
+                g.pose().scale(itemScale, itemScale);
                 g.renderItem(icon.stack(), 0, 0);
-                g.pose().popPose();
+                g.pose().popMatrix();
             }
 
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
     }
 
@@ -256,7 +256,8 @@ public class ADTMHelper {
             while (matcher.find()) {
                 String mod = matcher.group(1);
                 String item = matcher.group(2);
-                ResourceLocation rl = ResourceLocation.tryParse(mod + ":" + item);
+                Identifier rl = Identifier.tryBuild(mod, item);
+                if (rl == null) continue;
                 Optional<ItemStack> stack = resolveIconStack(rl);
 
                 if (stack.isPresent()) {
@@ -298,22 +299,21 @@ public class ADTMHelper {
 
         return list;
     }
-    private static Optional<ItemStack> resolveIconStack(ResourceLocation rl) {
+    private static Optional<ItemStack> resolveIconStack(Identifier rl) {
         if (rl == null) {
             return Optional.empty();
         }
-        if (BuiltInRegistries.ITEM.containsKey(rl)) {
-            return Optional.of(new ItemStack(BuiltInRegistries.ITEM.get(rl)));
-        }
-        if (BuiltInRegistries.BLOCK.containsKey(rl)) {
-            return Optional.of(new ItemStack(BuiltInRegistries.BLOCK.get(rl)));
-        }
-        return Optional.empty();
+        return BuiltInRegistries.ITEM.get(rl)
+                .map(ItemStack::new)
+                .or(() -> BuiltInRegistries.BLOCK.get(rl)
+                        .map(holder -> new ItemStack(holder.value()))
+                        .filter(stack -> !stack.isEmpty()));
     }
 
     private static boolean isFlatItem(ItemStack stack) {
-        return !Minecraft.getInstance().getItemRenderer()
-                .getModel(stack, null, null, 0)
-                .isGui3d();
+        Minecraft mc = Minecraft.getInstance();
+        ItemStackRenderState state = new ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.GUI, mc.level, null, 0);
+        return !state.usesBlockLight();
     }
 }

@@ -1,8 +1,8 @@
 package com.shrimpo.shrimpoftbquests.client;
 
-import dev.ftb.mods.ftblibrary.ui.BlankPanel;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.BlankPanel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 
 public class HRuleWidget extends BlankPanel {

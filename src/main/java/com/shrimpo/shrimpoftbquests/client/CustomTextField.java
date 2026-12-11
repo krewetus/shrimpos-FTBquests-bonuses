@@ -1,8 +1,9 @@
 package com.shrimpo.shrimpoftbquests.client;
 
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.TextField;
-import dev.ftb.mods.ftblibrary.ui.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.TextField;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
+import dev.ftb.mods.ftblibrary.math.Bits;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -78,17 +79,21 @@ public class CustomTextField extends TextField {
             iconY += icon.flat() ? -1.5F : 0;
             iconX += icon.flat() ? -0.5F : 0;
 
-            g.pose().pushPose();
-            g.pose().translate(iconX, iconY, 0);
-            g.pose().scale(scale, scale, 1.0F);
+            g.pose().pushMatrix();
+            g.pose().translate(iconX, iconY);
+            g.pose().scale(scale, scale);
             g.renderItem(icon.stack(), 0, 0);
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
     }
 
     @Override
-    public Optional<Style> getComponentStyleAt(Theme theme, int mouseX, int mouseY) {
+    public Optional<Style> getClickableStyleAt(Theme theme, int mouseX, int mouseY) {
+        if (Bits.getFlag(textFlags, Theme.CENTERED)) {
+            // FTB already centers each line in its own lookup
+            return super.getClickableStyleAt(theme, mouseX, mouseY);
+        }
         int offset = getShiftedX(getX(), this.width) - getX();
-        return super.getComponentStyleAt(theme, mouseX - offset, mouseY);
+        return super.getClickableStyleAt(theme, mouseX - offset, mouseY);
     }
 }
