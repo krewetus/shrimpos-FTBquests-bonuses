@@ -31,7 +31,7 @@ Works with modded items/blocks!
 -------------------------------------------------------
 ### FAQ:
 Q: Will you port to `any other version`?\
-A: Maybe.
+A: Working on 1.21.11, 26.1+
 
 Q: Will you port to `any other mod loader`?\
 A: Maybe.
